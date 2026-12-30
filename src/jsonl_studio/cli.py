@@ -22,11 +22,19 @@ def main(argv=None):
     proj.add_argument("path")
     proj.add_argument("--keys", nargs="+", required=True)
     proj.add_argument("--output", required=True)
+    for transform in (de, sample, proj):
+        transform.add_argument("--strict", action="store_true",
+                               help="Reject malformed JSON lines without writing the output file")
     args = parser.parse_args(argv)
+    if args.command == "sample" and args.count < 0:
+        sample.error("--count must be non-negative")
     if args.command == "stats":
         print(json.dumps(stats(args.path), indent=2))
         return 0
     rows, errors = read_valid_rows(args.path)
+    if args.strict and errors:
+        print(json.dumps({"invalid_rows": len(errors), "errors": errors}), file=sys.stderr)
+        return 1
     if args.command == "dedupe":
         output, duplicates = dedupe(rows, args.keys)
         write_rows(output, args.output)
@@ -34,11 +42,11 @@ def main(argv=None):
     elif args.command == "sample":
         output = deterministic_sample(rows, args.count, args.seed)
         write_rows(output, args.output)
-        print(json.dumps({"rows": len(output), "seed": args.seed}))
+        print(json.dumps({"rows": len(output), "seed": args.seed, "invalid_rows": len(errors)}))
     else:
         output = [project(row, args.keys) for row in rows]
         write_rows(output, args.output)
-        print(json.dumps({"rows": len(output), "keys": args.keys}))
+        print(json.dumps({"rows": len(output), "keys": args.keys, "invalid_rows": len(errors)}))
     return 0
 
 if __name__ == "__main__":
