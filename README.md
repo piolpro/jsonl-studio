@@ -36,6 +36,12 @@ jsonl-studio dedupe train.jsonl --keys instruction output --output deduped.jsonl
 jsonl-studio sample train.jsonl --count 1000 --seed 42 --output sample.jsonl
 ```
 
+By default, transforms skip malformed JSON lines and include an `invalid_rows` count in their JSON summary. Add `--strict` to `dedupe`, `sample`, or `project` to exit with status 1 instead, report the original line numbers on stderr, and leave the output untouched. Blank lines are ignored in either mode.
+
+```bash
+jsonl-studio project train.jsonl --keys instruction output --strict --output clean.jsonl
+```
+
 ## Test
 
 ```bash
